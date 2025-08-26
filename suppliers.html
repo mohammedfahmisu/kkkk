@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>الموردون - MicroPOS</title>
+<link rel="stylesheet" href="css/style.css"></head>
+<body class="rtl">
+<header class="topbar"><div class="left"><span class="title">MicroPOS</span></div><div class="right"><a class="btn ghost" href="index.html">عودة</a></div></header>
+<main class="container">
+  <section class="card">
+    <h2>قائمة الموردين</h2>
+    <button class="btn primary" id="addBtn">إضافة مورد</button>
+    <table class="table" id="tbl">
+      <thead><tr><th>الاسم</th><th>الرصيد</th><th>إجراءات</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<div class="modal" id="modal"><div class="modal-card">
+  <h3 id="mTitle">إضافة مورد</h3>
+  <label>الاسم</label><input id="s_name">
+  <label>الهاتف</label><input id="s_phone">
+  <div class="row"><button class="btn primary" id="saveS">حفظ</button><button class="btn ghost" id="cancelS">إلغاء</button></div>
+</div></div>
+
+<script>
+if(localStorage.getItem('micropos_user')!=='admin'){ location.href='login.html'; }
+function load(){
+  const d = JSON.parse(localStorage.getItem('micropos_data')||'{}'); const cs = d.suppliers||[]; const tbody = document.querySelector('#tbl tbody'); tbody.innerHTML='';
+  cs.forEach(c=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${c.name}</td><td>${c.balance||0}</td>
+    <td>
+      <button class="btn small yellow" onclick="editS(${c.id})">تعديل</button>
+      <button class="btn small red" onclick="delS(${c.id})">حذف</button>
+      <button class="btn small" onclick="viewLedger(${c.id})">كشف حساب</button>
+    </td>`;
+    tbody.appendChild(tr);
+  });
+}
+load();
+document.getElementById('addBtn').addEventListener('click', ()=>{ document.getElementById('modal').style.display='flex'; document.getElementById('mTitle').textContent='إضافة مورد'; document.getElementById('saveS').dataset.id='';});
+document.getElementById('cancelS').addEventListener('click', ()=>{ document.getElementById('modal').style.display='none';});
+document.getElementById('saveS').addEventListener('click', ()=>{
+  const id = document.getElementById('saveS').dataset.id;
+  const name = document.getElementById('s_name').value.trim();
+  const phone = document.getElementById('s_phone').value.trim();
+  if(!name){ alert('أدخل اسم'); return; }
+  const d = JSON.parse(localStorage.getItem('micropos_data')||'{}'); d.suppliers = d.suppliers||[];
+  if(id){ const idx = d.suppliers.findIndex(x=>x.id==id); if(idx>=0) d.suppliers[idx] = {...d.suppliers[idx],name,phone}; }
+  else { d.suppliers.push({id:Date.now(),name,phone,balance:0}); }
+  localStorage.setItem('micropos_data',JSON.stringify(d)); document.getElementById('modal').style.display='none'; load();
+});
+function editS(id){ const d=JSON.parse(localStorage.getItem('micropos_data')||'{}'); const c=(d.suppliers||[]).find(x=>x.id==id); if(c){ document.getElementById('modal').style.display='flex'; document.getElementById('mTitle').textContent='تعديل مورد'; document.getElementById('s_name').value=c.name; document.getElementById('s_phone').value=c.phone||''; document.getElementById('saveS').dataset.id=id; } }
+function delS(id){ if(!confirm('حذف المورد؟')) return; const d=JSON.parse(localStorage.getItem('micropos_data')||'{}'); d.suppliers = (d.suppliers||[]).filter(x=>x.id!=id); localStorage.setItem('micropos_data',JSON.stringify(d)); load(); }
+function viewLedger(id){ localStorage.setItem('ledger_id', id); location.href='reports.html?ledger=supplier'; }
+</script>
+</body>
+</html>

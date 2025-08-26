@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>المخزون - MicroPOS</title>
+<link rel="stylesheet" href="css/style.css"></head>
+<body class="rtl">
+<header class="topbar">
+  <div class="left"><span class="title">MicroPOS</span></div>
+  <div class="right"><a class="btn ghost" href="index.html">عودة</a> <button class="btn danger" id="logout">خروج</button></div>
+</header>
+<main class="container">
+  <section class="card">
+    <h2>إدارة المخزون</h2>
+    <button class="btn primary" id="addProductBtn">إضافة منتج</button>
+    <table class="table" id="productsTable">
+      <thead><tr><th>الكود</th><th>الاسم</th><th>السعر</th><th>الكمية</th><th>تحذير</th><th>إجراءات</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<!-- Modal -->
+<div class="modal" id="productModal" aria-hidden="true">
+  <div class="modal-card">
+    <h3 id="modalTitle">إضافة منتج</h3>
+    <label>كود</label><input id="p_code">
+    <label>الاسم</label><input id="p_name">
+    <label>السعر</label><input id="p_price" type="number" step="0.01">
+    <label>الكمية</label><input id="p_qty" type="number" step="1">
+    <label>حد التنبيه (عند أقل من)</label><input id="p_low" type="number" step="1" value="5">
+    <div class="row">
+      <button class="btn primary" id="saveProduct">حفظ</button>
+      <button class="btn ghost" id="cancelProduct">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+if(localStorage.getItem('micropos_user')!=='admin'){ location.href='login.html'; }
+document.getElementById('logout').addEventListener('click', ()=>{ localStorage.removeItem('micropos_user'); location.href='login.html';});
+
+function load(){
+  const d = JSON.parse(localStorage.getItem('micropos_data')||'{}');
+  const products = d.products||[];
+  const tbody = document.querySelector('#productsTable tbody'); tbody.innerHTML='';
+  products.forEach(p=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.code||''}</td><td>${p.name||''}</td><td>${p.price||0}</td><td>${p.qty||0}</td><td>${(p.qty||0) < (p.low||0)?'⚠️ منخفض':''}</td>
+    <td>
+      <button class="btn small yellow" data-id="${p.id}" onclick="editProduct(${p.id})">تعديل</button>
+      <button class="btn small red" data-id="${p.id}" onclick="deleteProduct(${p.id})">حذف</button>
+    </td>`;
+    tbody.appendChild(tr);
+  });
+}
+load();
+
+document.getElementById('addProductBtn').addEventListener('click', ()=>{
+  openModal({}); document.getElementById('modalTitle').textContent='إضافة منتج';
+});
+function openModal(p){
+  document.getElementById('productModal').style.display='flex';
+  document.getElementById('p_code').value = p.code||'';
+  document.getElementById('p_name').value = p.name||'';
+  document.getElementById('p_price').value = p.price||'';
+  document.getElementById('p_qty').value = p.qty||'';
+  document.getElementById('p_low').value = p.low||5;
+  document.getElementById('saveProduct').dataset.id = p.id||'';
+}
+document.getElementById('cancelProduct').addEventListener('click', ()=>{ document.getElementById('productModal').style.display='none'; });
+
+document.getElementById('saveProduct').addEventListener('click', ()=>{
+  const id = document.getElementById('saveProduct').dataset.id;
+  const code = document.getElementById('p_code').value.trim();
+  const name = document.getElementById('p_name').value.trim();
+  const price = parseFloat(document.getElementById('p_price').value)||0;
+  const qty = parseInt(document.getElementById('p_qty').value)||0;
+  const low = parseInt(document.getElementById('p_low').value)||5;
+  const d = JSON.parse(localStorage.getItem('micropos_data')||'{}');
+  d.products = d.products||[];
+  if(id){
+    const idx = d.products.findIndex(x=>x.id==id);
+    if(idx>=0){ d.products[idx] = {...d.products[idx],code,name,price,qty,low}; }
+  } else {
+    const nid = Date.now();
+    d.products.push({id:nid,code,name,price,qty,low});
+  }
+  localStorage.setItem('micropos_data',JSON.stringify(d));
+  document.getElementById('productModal').style.display='none';
+  load();
+});
+
+function editProduct(id){
+  const d = JSON.parse(localStorage.getItem('micropos_data')||'{}');
+  const p = (d.products||[]).find(x=>x.id==id);
+  if(p) openModal(p);
+}
+function deleteProduct(id){
+  if(!confirm('هل تريد حذف هذا المنتج؟')) return;
+  const d = JSON.parse(localStorage.getItem('micropos_data')||'{}');
+  d.products = (d.products||[]).filter(x=>x.id!=id);
+  localStorage.setItem('micropos_data',JSON.stringify(d));
+  load();
+}
+</script>
+</body>
+</html>

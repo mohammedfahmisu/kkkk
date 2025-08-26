@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>الصندوق - MicroPOS</title>
+<link rel="stylesheet" href="css/style.css"></head>
+<body class="rtl">
+<header class="topbar"><div class="left"><span class="title">MicroPOS</span></div><div class="right"><a class="btn ghost" href="index.html">عودة</a></div></header>
+<main class="container">
+  <section class="card">
+    <h2>حركات الصندوق</h2>
+    <button class="btn primary" id="addCash">إضافة حركة</button>
+    <table class="table" id="tbl"><thead><tr><th>التاريخ</th><th>الوصف</th><th>المبلغ</th><th>النوع</th><th>إجراءات</th></tr></thead><tbody></tbody></table>
+    <p class="muted">رصيد الصندوق: <span id="cashBalance">0</span></p>
+  </section>
+</main>
+
+<div class="modal" id="m"><div class="modal-card">
+  <h3>إضافة حركة</h3>
+  <label>الوصف</label><input id="c_desc">
+  <label>المبلغ</label><input id="c_amount" type="number" step="0.01">
+  <label>النوع</label><select id="c_type"><option value="in">تحصيل</option><option value="out">صرف</option></select>
+  <div class="row"><button class="btn primary" id="saveC">حفظ</button><button class="btn ghost" id="cancelC">إلغاء</button></div>
+</div></div>
+
+<script>
+if(localStorage.getItem('micropos_user')!=='admin'){ location.href='login.html'; }
+function load(){ const d=JSON.parse(localStorage.getItem('micropos_data')||'{}'); const tbody=document.querySelector('#tbl tbody'); tbody.innerHTML=''; (d.cash||[]).forEach(c=>{ const tr=document.createElement('tr'); tr.innerHTML=`<td>${new Date(c.id).toLocaleString()}</td><td>${c.ref||c.desc||''}</td><td>${c.amount}</td><td>${c.type}</td><td><button class="btn small red" onclick="del(${c.id})">حذف</button></td>`; tbody.appendChild(tr); }); const bal=(d.cash||[]).reduce((s,t)=>s+(t.type==='in'?t.amount:-t.amount),0); document.getElementById('cashBalance').textContent = bal; }
+load();
+document.getElementById('addCash').addEventListener('click', ()=>{ document.getElementById('m').style.display='flex';});
+document.getElementById('cancelC').addEventListener('click', ()=>{ document.getElementById('m').style.display='none';});
+document.getElementById('saveC').addEventListener('click', ()=>{ const desc=document.getElementById('c_desc').value; const amount=parseFloat(document.getElementById('c_amount').value)||0; const type=document.getElementById('c_type').value; const d=JSON.parse(localStorage.getItem('micropos_data')||'{}'); d.cash=d.cash||[]; d.cash.push({id:Date.now(),ref:desc,amount,type}); localStorage.setItem('micropos_data',JSON.stringify(d)); document.getElementById('m').style.display='none'; load();});
+function del(id){ if(!confirm('حذف الحركة؟')) return; const d=JSON.parse(localStorage.getItem('micropos_data')||'{}'); d.cash = (d.cash||[]).filter(x=>x.id!=id); localStorage.setItem('micropos_data',JSON.stringify(d)); load(); }
+</script>
+</body>
+</html>

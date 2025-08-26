@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>التقارير - MicroPOS</title>
+<link rel="stylesheet" href="css/style.css"></head>
+<body class="rtl">
+<header class="topbar"><div class="left"><span class="title">MicroPOS</span></div><div class="right"><a class="btn ghost" href="index.html">عودة</a></div></header>
+<main class="container">
+  <section class="card">
+    <h2>التقارير</h2>
+    <div class="row">
+      <select id="reportType">
+        <option value="sales">تقارير المبيعات</option>
+        <option value="purchases">تقارير المشتريات</option>
+        <option value="profit">الربح والخسارة</option>
+        <option value="inventory">حركة المخزون</option>
+        <option value="ledger">كشف حساب</option>
+      </select>
+      <button class="btn" id="gen">توليد التقرير (طباعة/PDF)</button>
+    </div>
+    <div id="reportArea" class="card" style="margin-top:10px"></div>
+  </section>
+</main>
+
+<script>
+if(localStorage.getItem('micropos_user')!=='admin'){ location.href='login.html'; }
+function gen(){
+  const type=document.getElementById('reportType').value;
+  const d=JSON.parse(localStorage.getItem('micropos_data')||'{}');
+  let html = '<h3>تقرير</h3><table class="table"><thead>';
+  if(type==='sales'){ html += '<tr><th>رقم</th><th>العميل</th><th>الإجمالي</th></tr></thead><tbody>'; (d.sales||[]).forEach(s=> html += `<tr><td>${s.id}</td><td>${s.customerName||''}</td><td>${s.total||0}</td></tr>`); }
+  if(type==='purchases'){ html += '<tr><th>رقم</th><th>المورد</th><th>الإجمالي</th></tr></thead><tbody>'; (d.purchases||[]).forEach(s=> html += `<tr><td>${s.id}</td><td>${s.supplierName||''}</td><td>${s.total||0}</td></tr>`); }
+  if(type==='inventory'){ html += '<tr><th>كود</th><th>الاسم</th><th>الكمية</th></tr></thead><tbody>'; (d.products||[]).forEach(p=> html += `<tr><td>${p.code}</td><td>${p.name}</td><td>${p.qty||0}</td></tr>`); }
+  if(type==='ledger'){
+    const q = new URLSearchParams(location.search); const ledgerType=q.get('ledger')||'client'; const id = localStorage.getItem('ledger_id');
+    const person = (ledgerType==='client' ? (d.customers||[]).find(x=>x.id==id) : (d.suppliers||[]).find(x=>x.id==id));
+    html += `<h4>كشف حساب: ${person?person.name:'-'}</h4>`;
+    html += '<tr><th>المرجع</th><th>المبلغ</th></tr></thead><tbody>';
+    // search in sales/purchases/cash for entries
+    (d.sales||[]).filter(s=> s.customerId==id).forEach(s=> html += `<tr><td>فاتورة بيع ${s.id}</td><td>${s.total||0}</td></tr>`);
+    (d.purchases||[]).filter(s=> s.supplierId==id).forEach(s=> html += `<tr><td>فاتورة شراء ${s.id}</td><td>${s.total||0}</td></tr>`);
+  }
+  if(type==='profit'){
+    let sales = (d.sales||[]).reduce((s,t)=>s+(t.total||0),0);
+    let purchases = (d.purchases||[]).reduce((s,t)=>s+(t.total||0),0);
+    let expenses = (d.expenses||[]).reduce((s,t)=>s+(t.amount||0),0);
+    html = `<h3>الربح والخسارة</h3><p>إجمالي المبيعات: ${sales}</p><p>إجمالي المشتريات: ${purchases}</p><p>المصروفات: ${expenses}</p><p>صافي: ${ (sales - purchases - expenses).toFixed(2) }</p>`;
+    document.getElementById('reportArea').innerHTML = html;
+    return;
+  }
+  html += '</tbody></table>';
+  document.getElementById('reportArea').innerHTML = html;
+}
+
+document.getElementById('gen').addEventListener('click', ()=>{
+  gen();
+  // print to PDF
+  setTimeout(()=> window.print(), 300);
+});
+</script>
+</body>
+</html>
